@@ -109,7 +109,7 @@ VENDOR_NAMES = {
         "Swift Broadband Networks",
     ],
     "Travel & Accommodation": [
-        "Yatra Ease Travels",
+        "Safar Ease Travels",
         "Comfort Stay Hotels",
         "Skyline Air Ticketing",
         "Roadways Cab Services",
@@ -138,13 +138,13 @@ VENDOR_NAMES = {
         "Peoplefirst HR Services",
     ],
     "Logistics & Freight": [
-        "Gati Move Logistics",
+        "Rapidmove Logistics",
         "Bharat Cargo Carriers",
         "Swiftline Freight",
         "Coastal Shipping Agency",
     ],
     "Raw Materials": [
-        "Tata Nagar Steel Traders",
+        "Jamshedpur Steel Traders",
         "Rathi Polymers",
         "Narmada Chemicals",
         "Shakti Metal Industries",
@@ -652,12 +652,21 @@ def _add_data_quality_issues(
     return raw
 
 
-
 def main():
+    # imported here (not at the top) because those files also import from this one
+    from data_processing import clean_transactions
+    from analytics import build_database
+
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     raw, ground_truth, vendors = generate()
     raw.to_csv(RAW_CSV, index=False)
     ground_truth.to_csv(GROUND_TRUTH_CSV, index=False)
+
+    clean, _ = clean_transactions(raw)
+    vendor_master = vendors[
+        ["Vendor_ID", "Vendor_Name", "Primary_Category", "City", "Vendor_Since"]
+    ]
+    build_database(clean, vendor_master, build_department_master(clean), DB_PATH)
 
     n_anom = int(ground_truth["Is_Anomaly"].sum())
     print("SYNTHETIC dataset generated")
@@ -666,7 +675,7 @@ def main():
     print(
         f"  injected anomalies:                   {n_anom} ({n_anom / len(ground_truth):.1%})"
     )
-
+    print(f"  files: {RAW_CSV.name}, {GROUND_TRUTH_CSV.name}, {DB_PATH.name}")
 
 
 def ensure_data():
